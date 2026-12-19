@@ -1,11 +1,12 @@
 {
   "name": "music-in-bio",
   "version": "1.0.0",
-  "description": "Sync currently playing Spotify/Last.fm track to Telegram profile bio",
+  "description": "Sync currently playing Spotify, Last.fm, or T-Music track to Telegram profile bio",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
+    "deploy": "node deploy.js",
     "session": "node src/generateSession.js",
     "check": "node --check src/index.js && node --check src/generateSession.js"
   },

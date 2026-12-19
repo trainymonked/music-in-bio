@@ -114,15 +114,36 @@ async function getNowPlayingFromLastFm() {
   }
 
   const data = await response.json()
-  const track = data?.recenttracks?.track?.[0]
-  const isNowPlaying = track?.['@attr']?.nowplaying === 'true'
+  return parseLastFmNowPlaying(data)
+}
 
-  if (!track || !isNowPlaying) return null
+function parseLastFmNowPlaying(data) {
+  const track = data?.recenttracks?.track?.[0]
+  if (!track || track['@attr']?.nowplaying !== 'true') return null
 
   return {
     artist: track.artist?.['#text'] ?? 'Unknown artist',
     title: track.name ?? 'Unknown track',
   }
+}
+
+async function getNowPlayingFromTMusic() {
+  const userId = process.env.TMUSIC_USER_ID?.trim()
+
+  if (!userId) {
+    throw new Error('TMUSIC_USER_ID is required for SOURCE=tmusic')
+  }
+
+  const baseUrl = process.env.TMUSIC_BASE_URL?.trim() || 'http://127.0.0.1:6003'
+  const url = new URL(`/api/playback/now-playing/${encodeURIComponent(userId)}`, baseUrl)
+  const response = await fetch(url)
+
+  if (!response.ok) {
+    const message = await response.text()
+    throw new Error(`T-Music API error: ${response.status} ${message.slice(0, 500)}`)
+  }
+
+  return parseLastFmNowPlaying(await response.json())
 }
 
 async function refreshSpotifyToken() {
@@ -196,7 +217,8 @@ async function getNowPlayingFromSpotify() {
 async function getNowPlaying() {
   if (source === 'lastfm') return getNowPlayingFromLastFm()
   if (source === 'spotify') return getNowPlayingFromSpotify()
-  throw new Error(`Unsupported SOURCE: ${source}. Use "lastfm" or "spotify".`)
+  if (source === 'tmusic') return getNowPlayingFromTMusic()
+  throw new Error(`Unsupported SOURCE: ${source}. Use "lastfm", "spotify" or "tmusic".`)
 }
 
 async function getCurrentBio(client) {
